@@ -9,40 +9,51 @@ class Renderer
 public:
 	Renderer() : pFactory(nullptr), pRenderTarget(nullptr), pBrush(nullptr) {}
 
-	void Initialize(HWND hwnd) {
-		D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &pFactory);
+	void Initialize(HWND hwnd)
+	{
+		D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED, &pFactory);
 		RECT rc;
 		GetClientRect(hwnd, &rc);
 		pFactory->CreateHwndRenderTarget(
 			D2D1::RenderTargetProperties(),
-			D2D1::HwndRenderTargetProperties(hwnd,
-											 D2D1::SizeU(rc.right - rc.left, rc.bottom - rc.top)),
+			D2D1::HwndRenderTargetProperties(hwnd, D2D1::SizeU(rc.right - rc.left, rc.bottom - rc.top)),
 			&pRenderTarget
 		);
-		pRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::White), &pBrush);
+		pRenderTarget->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::Black), &pBrush);
 		pRenderTarget->BeginDraw();
-		pRenderTarget->Clear(D2D1::ColorF(D2D1::ColorF::Black));
+		pRenderTarget->Clear(D2D1::ColorF(D2D1::ColorF::White));
 		pRenderTarget->EndDraw();
 	}
 
-	void Cleanup() {
+	void Cleanup()
+	{
 		if (pBrush) pBrush->Release();
 		if (pRenderTarget) pRenderTarget->Release();
 		if (pFactory) pFactory->Release();
 	}
 
-	void SetPixel(int x, int y, Color c) {
+	void SetPixel(int x, int y, Color color)
+	{
 		if (!pRenderTarget) return;
-		pBrush->SetColor(D2D1::ColorF(c.r, c.g, c.b, c.a));
+		pBrush->SetColor(D2D1::ColorF(color.r, color.g, color.b, color.a));
 		pRenderTarget->BeginDraw();
 		pRenderTarget->FillRectangle(
-			D2D1::RectF((float)x, (float)y, (float)x + 2, (float)y + 2), pBrush);
+			D2D1::RectF((float)x, (float)y, (float)x + 1, (float)y + 1), pBrush);
 		pRenderTarget->EndDraw();
 	}
 
-	void Present() {
+	void Present()
+	{
 		if (!pRenderTarget) return;
 		pRenderTarget->BeginDraw();
+		pRenderTarget->EndDraw();
+	}
+
+	void Clear(D2D1::ColorF color = D2D1::ColorF(D2D1::ColorF::White))
+	{
+		if (!pRenderTarget) return;
+		pRenderTarget->BeginDraw();
+		pRenderTarget->Clear(color);
 		pRenderTarget->EndDraw();
 	}
 

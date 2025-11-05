@@ -129,9 +129,10 @@
     <ClInclude Include="CGalgorithms.h" />
     <ClInclude Include="color.h" />
     <ClInclude Include="frame.h" />
+    <ClInclude Include="graphic_modes.h" />
     <ClInclude Include="renderer.h" />
     <ClInclude Include="resource.h" />
-    <ClInclude Include="toolbar.h" />
+    <ClInclude Include="ui.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

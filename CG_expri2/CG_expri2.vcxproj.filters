@@ -47,8 +47,11 @@
     <ClInclude Include="CGalgorithms.h">
       <Filter>头文件\GraphicAlgorithm</Filter>
     </ClInclude>
-    <ClInclude Include="toolbar.h">
+    <ClInclude Include="ui.h">
       <Filter>头文件\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="graphic_modes.h">
+      <Filter>头文件\GraphicAlgorithm</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

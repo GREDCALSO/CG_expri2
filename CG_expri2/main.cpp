@@ -1,12 +1,18 @@
 #include<d2d1.h>
 #include<Windows.h>
 #include"CGalgorithms.h"
+#include"graphic_modes.h"
 #include"renderer.h"
+#include"ui.h"
 
 Renderer renderer;
-POINT pStart_draw = { 0 };
-POINT pEnd_draw = { 0 };
+POINT pos_start = { 0 };
+POINT pos_end = { 0 };
 bool is_drawing = false;
+
+GraphicMode graphic_modes = GraphicMode::LineBresenham;
+
+HWND main_hwnd = nullptr;
 
 LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -14,34 +20,189 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	{
 	case WM_CREATE:
 		renderer.Initialize(hwnd);
+		CreateUIControls(hwnd);
 		return 0;
 
 	case WM_LBUTTONDOWN:
-		pStart_draw.x = LOWORD(lParam);
-		pStart_draw.y = HIWORD(lParam);
+		pos_start.x = LOWORD(lParam);
+		pos_start.y = HIWORD(lParam);
 		is_drawing = true;
+		//自由曲线模式，线段连续，初始化上一点
+		if (graphic_modes == GraphicMode::FreeCurve)
+		{
+			pos_end = pos_start;
+		}
+		return 0;
+
+	case WM_MOUSEMOVE:
+		switch (graphic_modes)
+		{
+		case GraphicMode::None:
+			break;
+
+		case GraphicMode::LineBresenham:
+			break;
+
+		case GraphicMode::LineMidpoint:
+			break;
+
+		case GraphicMode::CircleBresenham:
+			break;
+
+		case GraphicMode::CircleMidpoint:
+			break;
+
+		case GraphicMode::Rectangle:
+			break;
+
+		case GraphicMode::FreeCurve:
+			if (is_drawing)
+			{
+				int x = LOWORD(lParam);
+				int y = HIWORD(lParam);
+				if (x != pos_end.x || y != pos_end.y)
+				{
+					CGalgorithms::DrawFreeCurve(pos_end.x, pos_end.y, x, y, renderer);
+					pos_end.x = x;
+					pos_end.y = y;
+				}
+			}
+			break;
+
+		case GraphicMode::FillScanLine:
+			break;
+
+		case GraphicMode::FillFence:
+			break;
+
+		case GraphicMode::BSpline:
+			break;
+		default:
+			break;
+		}
 		return 0;
 
 	case WM_LBUTTONUP:
-		pEnd_draw.x = LOWORD(lParam);
-		pEnd_draw.y = HIWORD(lParam);
+	{
+		int x = LOWORD(lParam);
+		int y = HIWORD(lParam);
+		pos_end.x = LOWORD(lParam);
+		pos_end.y = HIWORD(lParam);
+		bool was_drawing = is_drawing;
 		is_drawing = false;
-		DrawLineBresenham(pStart_draw.x, pStart_draw.y, pEnd_draw.x, pEnd_draw.y, renderer);
+		switch (graphic_modes)
+		{
+		case GraphicMode::LineBresenham:
+			CGalgorithms::DrawLineBresenham(pos_start.x, pos_start.y, pos_end.x, pos_end.y, renderer);
+			break;
+
+		case GraphicMode::LineMidpoint:
+			CGalgorithms::DrawLineMidpoint(pos_start.x, pos_start.y, pos_end.x, pos_end.y, renderer);
+			break;
+
+		case GraphicMode::CircleBresenham:
+			CGalgorithms::DrawCircleBresenham(pos_start.x, pos_start.y, pos_end.x, pos_end.y, renderer);
+			break;
+
+		case GraphicMode::CircleMidpoint:
+			CGalgorithms::DrawCircleMidpoint(pos_start.x, pos_start.y, pos_end.x, pos_end.y, renderer);
+			break;
+
+		case GraphicMode::Rectangle:
+			CGalgorithms::DrawRectangle(pos_start.x, pos_start.y, pos_end.x, pos_end.y, renderer);
+			break;
+
+		case GraphicMode::FreeCurve:
+			//尾端防止未触发最后一次鼠标移动
+			if (was_drawing && (x != pos_end.x || y != pos_end.y))
+			{
+				CGalgorithms::DrawFreeCurve(pos_end.x, pos_end.y, x, y, renderer);
+			}
+			break;
+		}
 		InvalidateRect(hwnd, NULL, FALSE);
 		return 0;
+	}
 
 	case WM_PAINT:
 		renderer.Present();
 		ValidateRect(hwnd, NULL);
 		return 0;
 
+	case WM_COMMAND:
+	{
+		const int id = LOWORD(wParam);
+		const int code = HIWORD(wParam);
+
+		//按钮事件
+		if (id == ID_BTN_CLEANCANVAS && code == BN_CLICKED)
+		{
+			//清屏
+			renderer.Clear();
+			InvalidateRect(hwnd, nullptr, FALSE);
+			return 0;
+		}
+
+		//下拉框事件
+		if (id == ID_CB_SELECTGRAPHICS && code == CBN_SELCHANGE)
+		{
+			//获取选择索引
+			int sel = SendMessageW(combo_SelectGraphics, CB_GETCURSEL, 0, 0);
+			if (sel == CB_ERR)
+			{
+				MessageBoxW(hwnd, L"错误提示", L"下拉框有bug", MB_OK | MB_ICONERROR);
+			}
+			switch (sel)
+			{
+			case 0:
+				graphic_modes = GraphicMode::LineBresenham;
+				break;
+
+			case 1:
+				graphic_modes = GraphicMode::LineMidpoint;
+				break;
+
+			case 2:
+				graphic_modes = GraphicMode::CircleBresenham;
+				break;
+
+			case 3:
+				graphic_modes = GraphicMode::CircleMidpoint;
+				break;
+
+			case 4:
+				graphic_modes = GraphicMode::Rectangle;
+				break;
+
+			case 5:
+				graphic_modes = GraphicMode::FreeCurve;
+				break;
+
+			case 6:
+				graphic_modes = GraphicMode::BSpline;
+				break;
+
+			case 7:
+				graphic_modes = GraphicMode::FillScanLine;
+				break;
+
+			case 8:
+				graphic_modes = GraphicMode::FillFence;
+				break;
+
+			default:
+				graphic_modes = GraphicMode::LineBresenham;
+				break;
+			}
+		}
+		return 0;
+	}
+
+
 	case WM_DESTROY:
 		renderer.Cleanup();
 		PostQuitMessage(0);
 		return 0;
-
-	default:
-		break;
 	}
 
 	return DefWindowProc(hwnd, uMsg, wParam, lParam);
@@ -55,11 +216,11 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR pCmdLine, int nCmdShow
 	wnd_class.hInstance = hInstance;
 	RegisterClass(&wnd_class);
 
-	HWND main_hwnd = CreateWindowExW(
+	main_hwnd = CreateWindowExW(
 		0,
 		L"Experiment2",
 		L"2023112534-黄贵宏",
-		WS_OVERLAPPEDWINDOW,
+		WS_OVERLAPPEDWINDOW ^ WS_THICKFRAME ^ WS_MAXIMIZEBOX | WS_CLIPCHILDREN,
 		CW_USEDEFAULT,
 		CW_USEDEFAULT,
 		1280,
