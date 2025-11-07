@@ -8,6 +8,7 @@
 Renderer renderer;
 POINT pos_start = { 0 };
 POINT pos_end = { 0 };
+std::vector<POINT> control_points;
 bool is_drawing = false;
 
 GraphicMode graphic_modes = GraphicMode::LineBresenham;
@@ -33,6 +34,25 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 			pos_end = pos_start;
 		}
 		return 0;
+
+	case WM_RBUTTONDOWN:
+	{
+		int x = LOWORD(lParam);
+		int y = HIWORD(lParam);
+
+		//有三种情况需要控制点
+		switch (graphic_modes)
+		{
+		case GraphicMode::FillScanLine:
+		case GraphicMode::FillFence:
+		case GraphicMode::BSpline:
+			control_points.push_back(POINT{ x, y });
+			CGalgorithms::DrawMarkPoint(x, y, renderer);
+			break;
+		}
+
+		return 0;
+	}
 
 	case WM_MOUSEMOVE:
 		switch (graphic_modes)
@@ -119,6 +139,22 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 				CGalgorithms::DrawFreeCurve(pos_end.x, pos_end.y, x, y, renderer);
 			}
 			break;
+
+		case GraphicMode::FillScanLine:
+			//CGalgorithms::FillRectangleScanline(pos_start.x, pos_start.y, pos_end.x, pos_end.y, renderer);
+			CGalgorithms::CleanMarkPoint(control_points, renderer);
+			CGalgorithms::FillRandomShapeScanline(control_points, renderer);
+			break;
+
+		case GraphicMode::FillFence:
+			CGalgorithms::CleanMarkPoint(control_points, renderer);
+			CGalgorithms::FillRandomShapeFence(control_points, renderer);
+			break;
+
+		case GraphicMode::BSpline:
+			CGalgorithms::CleanMarkPoint(control_points, renderer);
+			CGalgorithms::DrawRandomBSpline(control_points, renderer);
+			break;
 		}
 		InvalidateRect(hwnd, NULL, FALSE);
 		return 0;
@@ -139,6 +175,7 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		{
 			//清屏
 			renderer.Clear();
+			control_points.clear();	//还得清空控制点
 			InvalidateRect(hwnd, nullptr, FALSE);
 			return 0;
 		}
@@ -156,42 +193,52 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 			{
 			case 0:
 				graphic_modes = GraphicMode::LineBresenham;
+				SetWindowTextW(label_OperationMode, L"按下鼠标左键位置为线段起点，释放鼠标左键位置为线段终点");
 				break;
 
 			case 1:
 				graphic_modes = GraphicMode::LineMidpoint;
+				SetWindowTextW(label_OperationMode, L"按下鼠标左键位置为线段起点，释放鼠标左键位置为线段终点");
 				break;
 
 			case 2:
 				graphic_modes = GraphicMode::CircleBresenham;
+				SetWindowTextW(label_OperationMode, L"按下鼠标左键位置为直径起点，释放鼠标左键位置为直径终点");
 				break;
 
 			case 3:
 				graphic_modes = GraphicMode::CircleMidpoint;
+				SetWindowTextW(label_OperationMode, L"按下鼠标左键位置为直径起点，释放鼠标左键位置为直径终点");
 				break;
 
 			case 4:
 				graphic_modes = GraphicMode::Rectangle;
+				SetWindowTextW(label_OperationMode, L"按下鼠标左键位置为对角线起点，释放鼠标左键位置为对角线终点");
 				break;
 
 			case 5:
 				graphic_modes = GraphicMode::FreeCurve;
+				SetWindowTextW(label_OperationMode, L"按住鼠标左键即可绘制");
 				break;
 
 			case 6:
 				graphic_modes = GraphicMode::BSpline;
+				SetWindowTextW(label_OperationMode, L"按下鼠标右键位置添加控制点，点击鼠标左键抬起时即可绘制，小于4个控制点无法绘制");
 				break;
 
 			case 7:
 				graphic_modes = GraphicMode::FillScanLine;
+				SetWindowTextW(label_OperationMode, L"按下鼠标右键位置添加控制点，点击鼠标左键抬起时即可绘制，小于3个控制点无法绘制");
 				break;
 
 			case 8:
 				graphic_modes = GraphicMode::FillFence;
+				SetWindowTextW(label_OperationMode, L"按下鼠标右键位置添加控制点，点击鼠标左键抬起时即可绘制，小于3个控制点无法绘制");
 				break;
 
 			default:
 				graphic_modes = GraphicMode::LineBresenham;
+				SetWindowTextW(label_OperationMode, L"按下鼠标左键位置为线段起点，释放鼠标左键位置为线段终点");
 				break;
 			}
 		}

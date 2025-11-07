@@ -7,6 +7,7 @@
 #define ID_CB_SELECTGRAPHICS 1001
 #define ID_BTN_CLEANCANVAS 2001
 #define ID_LB_HINTTITLE 3001
+#define ID_LB_OPERATIONMODE 3002
 
 struct ComponentShapeSize
 {
@@ -15,7 +16,7 @@ struct ComponentShapeSize
 	ComponentShapeSize(float w, float h) :width(w), height(h) {}
 };
 
-//提示文本，宽200，高60
+//提示文本，宽200，高20
 POINT pos_label_HintTitle = { 1100.0f,30.0f };
 ComponentShapeSize size_label_HintTitle = { 120.0f,20.0f };
 
@@ -27,12 +28,33 @@ ComponentShapeSize size_combo_SelectGraphics = { 200.0f,200.0f };
 POINT pos_btn_CleanCanvas = { 1110.0f,100.0f };
 ComponentShapeSize size_btn_CleanCanvas = { 100.0f,30.0f };
 
+//操作模式提示文本位置，宽800，高20
+POINT pos_label_OperationMode = { 0.0f,0.0f };
+ComponentShapeSize size_label_OperationMode = { 1280.0f,16.0f };
+
+HWND label_OperationMode = nullptr;
 HWND label_HintTitle = nullptr;
 HWND combo_SelectGraphics = nullptr;
 HWND btn_CleanCanvas = nullptr;
 
 inline void CreateUIControls(HWND hwndParent)
 {
+	//操作模式提示文本
+	label_OperationMode = CreateWindowExW(
+		0,
+		L"STATIC",
+		L"操作提示",
+		WS_CHILD | WS_VISIBLE | SS_LEFT,
+		pos_label_OperationMode.x,
+		pos_label_OperationMode.y,
+		size_label_OperationMode.width,
+		size_label_OperationMode.height,
+		hwndParent,
+		(HMENU)ID_LB_OPERATIONMODE,
+		GetModuleHandleW(nullptr),
+		nullptr
+	);
+
 	//提示文本
 	label_HintTitle = CreateWindowExW(
 		0,
