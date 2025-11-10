@@ -29,28 +29,31 @@ namespace CGalgorithms
 		}
 	}
 
-	inline void DrawLineBresenham(int x0, int y0, int x1, int y1, Renderer& renderer)
+	inline void DrawLineBresenham(int x0, int y0, int x1, int y1, Renderer& renderer, Color color = { 1.0f,0.0f,0.0f,1.0f })
 	{
 		Renderer::DrawScope scope(renderer);
-
+		//Bresenham，使用整数运算和误差项来决定下一个像素的位置
+		//坐标差值
 		int dx = abs(x1 - x0);
 		int dy = abs(y1 - y0);
+
+		//步进
 		int sx = (x0 < x1) ? 1 : -1;
 		int sy = (y0 < y1) ? 1 : -1;
-		int err = dx - dy;
-
-		Color color = { 1.0f, 0.0f, 0.0f, 1.0f }; // red
+		int err = dx - dy;	//误差项
 
 		while (true)
 		{
 			//renderer.SetPixel(x0, y0, color);
 			renderer.PlotPixel(x0, y0, color);
 			if (x0 == x1 && y0 == y1) break;
-			int e2 = 2 * err;
+			int e2 = 2 * err;	//两倍误差项（避免除法）
+			//如果 2×err > -Δy：x方向步进，误差减少Δy
+			//如果 2×err < Δx：y方向步进，误差增加Δx
 			if (e2 > -dy)
 			{
 				err -= dy;
-				x0 += sx;
+				x0 += sx;	//x步进
 			}
 			if (e2 < dx)
 			{
@@ -76,7 +79,7 @@ namespace CGalgorithms
 			int d = 2 * dy - dx;
 			for (int i = 0; i < dx; i++)
 			{
-				renderer.PlotPixel(x, y, Color(0.0f, 1.0f, 0.0f, 1.0f));
+				renderer.PlotPixel(x, y, Color(0.0f, 0.0f, 1.0f, 1.0f));
 				//renderer.SetPixel(x, y, Color(0.0f, 1.0f, 0.0f, 1.0f));
 				x += sx;
 				if (d < 0)
@@ -95,7 +98,7 @@ namespace CGalgorithms
 			int d = 2 * dx - dy;
 			for (int i = 0; i <= dy; i++)
 			{
-				renderer.PlotPixel(x, y, Color(0.0f, 1.0f, 0.0f, 1.0f));
+				renderer.PlotPixel(x, y, Color(0.0f, 0.0f, 1.0f, 1.0f));
 				//renderer.SetPixel(x, y, Color(0.0f, 1.0f, 0.0f, 1.0f));
 				y += sy;
 				if (d < 0)
@@ -111,7 +114,7 @@ namespace CGalgorithms
 		}
 	}
 
-	//对称点
+	//加入对称点
 	inline void plotCirclePoints(int xc, int yc, int x, int y, std::vector<std::pair<int, int>>& points)
 	{
 		points.push_back({ xc + x, yc + y });
@@ -212,22 +215,24 @@ namespace CGalgorithms
 
 	inline void DrawFreeCurve(int x0, int y0, int x1, int y1, Renderer& renderer)
 	{
+		//Color color(0.66f, 0.88f, 0.28f, 0.75f);
 		DrawLineBresenham(x0, y0, x1, y1, renderer);
 	}
 
 	inline void DrawRectangle(int x0, int y0, int x1, int y1, Renderer& renderer)
 	{
-		DrawLineBresenham(x0, y0, x1, y0, renderer);
-		DrawLineBresenham(x0, y0, x0, y1, renderer);
-		DrawLineBresenham(x0, y1, x1, y1, renderer);
-		DrawLineBresenham(x1, y0, x1, y1, renderer);
+		Color color(0.44f, 0.12f, 0.71f, 0.80f);
+		DrawLineBresenham(x0, y0, x1, y0, renderer, color);
+		DrawLineBresenham(x0, y0, x0, y1, renderer, color);
+		DrawLineBresenham(x0, y1, x1, y1, renderer, color);
+		DrawLineBresenham(x1, y0, x1, y1, renderer, color);
 	}
 
 	struct ScanlineEdge
 	{
 		int yMax;        // 该边参与扫描的最高y（包含），采用“上端不计”的约定后这里就是上端-1
 		float x;         // 当前扫描线上的交点x
-		float invSlope;  // 1/m = dx/dy
+		float invSlope;  // 斜率：1/m = dx/dy
 	};
 
 	// 扫描线填充：偶奇规则（even-odd），vertices 按顺/逆时针给出
@@ -241,17 +246,20 @@ namespace CGalgorithms
 		// 全局 y 范围
 		int globalMinY = vertices[0].y;
 		int globalMaxY = vertices[0].y;
+		//找到最大和最小Y坐标
 		for (const auto& p : vertices)
 		{
 			if (p.y < globalMinY) globalMinY = p.y;
 			if (p.y > globalMaxY) globalMaxY = p.y;
 		}
-		if (globalMinY == globalMaxY) return;
+		if (globalMinY == globalMaxY) return;	//如果再同一水平线上，无法填充
 
 		// 构建边表（Bucket：以 yMin 为索引）
+		//按边的起始Y坐标（yMin）分组存储所有非水平边
 		const int bucketCount = globalMaxY - globalMinY + 1;
 		std::vector<std::vector<ScanlineEdge>> ET(bucketCount);
 
+		//添加边
 		auto addEdge = [&](POINT a, POINT b)
 			{
 				// 忽略水平边（避免双计数）
@@ -260,21 +268,22 @@ namespace CGalgorithms
 				// 令 a 为较低端点（y小）
 				if (a.y > b.y) std::swap(a, b);
 
-				const int yMin = a.y;
-				const int yMax = b.y - 1; // 上端不计：避免顶点重复计入
+				const int yMin = a.y;	//边的起始的Y坐标
+				const int yMax = b.y - 1; // 边的结束的Y坐标；上端不计：避免顶点重复计入
 				if (yMin > yMax) return;
 
 				ScanlineEdge e;
-				e.yMax = yMax;
-				e.x = static_cast<float>(a.x);
-				e.invSlope = static_cast<float>(b.x - a.x) / static_cast<float>(b.y - a.y);
+				e.yMax = yMax;	//该边参与的最高扫描线
+				e.x = static_cast<float>(a.x);	//当前扫描线与交点的X坐标（初始值）
+				e.invSlope = static_cast<float>(b.x - a.x) / static_cast<float>(b.y - a.y);	//获取斜率
 				ET[yMin - globalMinY].push_back(e);
 			};
 
+		//遍历控制点
 		for (int i = 0; i < n; ++i)
 		{
-			POINT a = vertices[i];
-			POINT b = vertices[(i + 1) % n];
+			POINT a = vertices[i];	//当前边起点
+			POINT b = vertices[(i + 1) % n];	//当前边终点（首尾相接）
 			addEdge(a, b);
 		}
 
@@ -308,17 +317,19 @@ namespace CGalgorithms
 			// 4) 成对填充
 			for (size_t i = 0; i + 1 < AET.size(); i += 2)
 			{
-				int xStart = static_cast<int>(std::ceil(AET[i].x));
-				int xEnd = static_cast<int>(std::floor(AET[i + 1].x));
+				//计算当前扫描线与两条边的交点X范围
+				int xStart = static_cast<int>(std::ceil(AET[i].x));		//起始x，向上取整
+				int xEnd = static_cast<int>(std::floor(AET[i + 1].x));	//结束x，向下取整
 				if (xStart <= xEnd)
 				{
+					//在起始X和结束X之间填充像素
 					for (int x = xStart; x <= xEnd; ++x)
 						//renderer.SetPixel(x, y, fillColor);
 						renderer.PlotPixel(x, y, fillColor);
 				}
 			}
 
-			// 5) x 前进到下一条扫描线
+			// 5) 更新AET中所有边的交点X坐标，x前进到下一条扫描线
 			for (auto& e : AET) e.x += e.invSlope;
 		}
 	}
@@ -348,8 +359,7 @@ namespace CGalgorithms
 		poly.clear();
 	}
 
-	inline void FillPolygonFence(const std::vector<POINT>& vertices, Renderer& renderer,
-								 Color fillColor = Color(0.9f, 0.3f, 0.3f, 1.0f))
+	inline void FillPolygonFence(const std::vector<POINT>& vertices, Renderer& renderer, Color fillColor = Color(0.9f, 0.3f, 0.3f, 1.0f))
 	{
 		Renderer::DrawScope scope(renderer);
 
@@ -368,6 +378,7 @@ namespace CGalgorithms
 		// 对每条扫描线
 		for (int y = yMin; y <= yMax; ++y)
 		{
+			//存储当前扫描线与多边形各边的交点X坐标
 			std::vector<float> intersections;
 
 			// 计算与多边形边的交点
@@ -376,7 +387,7 @@ namespace CGalgorithms
 				POINT p1 = vertices[i];
 				POINT p2 = vertices[(i + 1) % n];
 
-				// 忽略水平边
+				// 忽略水平边，因为水平边不会产生单一的交点
 				if (p1.y == p2.y) continue;
 
 				// 确保 p1.y < p2.y
@@ -385,6 +396,7 @@ namespace CGalgorithms
 				// 若扫描线在边的范围内，计算交点
 				if (y >= p1.y && y < p2.y)
 				{
+					//使用线性插值计算交点X坐标
 					float x = p1.x + (float)(y - p1.y) * (float)(p2.x - p1.x) / (float)(p2.y - p1.y);
 					intersections.push_back(x);
 				}
@@ -397,6 +409,7 @@ namespace CGalgorithms
 			std::sort(intersections.begin(), intersections.end());
 
 			// 奇偶规则：两两成对填充
+			//从多边形外部开始，遇到第一个交点进入内部，遇到第二个交点回到外部，依此类推
 			for (size_t i = 0; i + 1 < intersections.size(); i += 2)
 			{
 				int xStart = static_cast<int>(std::ceil(intersections[i]));
@@ -407,7 +420,7 @@ namespace CGalgorithms
 		}
 	}
 
-	// 用户右键输入点，左键点击后调用此函数
+	//用户右键输入点，左键点击后调用此函数
 	inline void FillRandomShapeFence(std::vector<POINT>& poly, Renderer& renderer)
 	{
 		if (poly.size() < 3) return;
@@ -417,21 +430,24 @@ namespace CGalgorithms
 	}
 
 	//B样条曲线
-	inline void DrawBSpline(const std::vector<POINT>& ctrlPts, Renderer& renderer, Color color = Color(0.1f, 0.7f, 0.3f, 1.0f))
+	inline void DrawBSpline(const std::vector<POINT>& ctrlPts, Renderer& renderer, Color color = Color(0.1f, 0.2f, 0.3f, 1.0f))
 	{
 		Renderer::DrawScope scope(renderer);
 		const int n = static_cast<int>(ctrlPts.size());
 		if (n < 4) return;  // 至少4个控制点
 
+		//使用3次B样条曲线基函数计算型值点
 		auto splinePoint = [&](float u, const POINT& p0, const POINT& p1, const POINT& p2, const POINT& p3) -> POINT
 			{
 				float u2 = u * u;
 				float u3 = u2 * u;
+				//P(u) = b0(u)P0 + b1(u)P1 + b2(u)P2 + b3(u)P3
 				float b0 = (-u3 + 3 * u2 - 3 * u + 1) / 6.0f;
 				float b1 = (3 * u3 - 6 * u2 + 4) / 6.0f;
 				float b2 = (-3 * u3 + 3 * u2 + 3 * u + 1) / 6.0f;
 				float b3 = u3 / 6.0f;
 				POINT pt;
+				//计算曲线上点的坐标：各控制点坐标乘以对应的基函数权重后求和
 				pt.x = static_cast<int>(b0 * p0.x + b1 * p1.x + b2 * p2.x + b3 * p3.x);
 				pt.y = static_cast<int>(b0 * p0.y + b1 * p1.y + b2 * p2.y + b3 * p3.y);
 				return pt;
@@ -440,17 +456,22 @@ namespace CGalgorithms
 		// 每4个点形成一段曲线
 		for (int i = 1; i < n - 2; ++i)
 		{
+			//计算当前曲线段在参数u=0时的起点
 			POINT prev = splinePoint(0.0f, ctrlPts[i - 1], ctrlPts[i], ctrlPts[i + 1], ctrlPts[i + 2]);
+			//从u=0.01到u=1.0，以0.01为步长计算曲线上的点
 			for (float u = 0.01f; u <= 1.0f; u += 0.01f)
 			{
+				//计算当前参数u对应的曲线点
 				POINT curr = splinePoint(u, ctrlPts[i - 1], ctrlPts[i], ctrlPts[i + 1], ctrlPts[i + 2]);
-				CGalgorithms::DrawLineBresenham(prev.x, prev.y, curr.x, curr.y, renderer);
+				//用直线段连接相邻的曲线点，形成光滑曲线
+				CGalgorithms::DrawLineBresenham(prev.x, prev.y, curr.x, curr.y, renderer, color);
+				//更新前一个点位置
 				prev = curr;
 			}
 		}
 	}
 
-	// 用户右键添加控制点，左键触发绘制
+	//用户右键添加控制点，左键触发绘制
 	inline void DrawRandomBSpline(std::vector<POINT>& ctrlPts, Renderer& renderer)
 	{
 		if (ctrlPts.size() < 4) return;
