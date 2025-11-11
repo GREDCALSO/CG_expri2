@@ -2,19 +2,13 @@
 
 #include<Windows.h>
 #include"renderer.h"
+#include"component_shapesize.h"
 #include<d2d1.h>
 
 #define ID_CB_SELECTGRAPHICS 1001
 #define ID_BTN_CLEANCANVAS 2001
 #define ID_LB_HINTTITLE 3001
 #define ID_LB_OPERATIONMODE 3002
-
-struct ComponentShapeSize
-{
-	float width;
-	float height;
-	ComponentShapeSize(float w, float h) :width(w), height(h) {}
-};
 
 //提示文本，宽200，高20
 POINT pos_label_HintTitle = { 1100.0f,30.0f };
@@ -117,10 +111,12 @@ inline void CreateUIControls(HWND hwndParent)
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"圆（Bresenham算法）");
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"圆（中点算法）");
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"矩形");
-	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"自由曲线");
+	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"画笔");
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"B样条曲线");
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"填充（扫描线法）");
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"填充（栅栏填充法）");
+	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"任意多边形");
+	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"曲线（使用D2D库）");
 	SendMessageW(combo_SelectGraphics, CB_SETCURSEL, 0, 0);
 
 }

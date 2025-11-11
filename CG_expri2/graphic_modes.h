@@ -8,8 +8,10 @@ enum class GraphicMode
 	CircleBresenham,
 	CircleMidpoint,
 	Rectangle,
-	FreeCurve,
+	Brush,
 	FillScanLine,
 	FillFence,
-	BSpline
+	BSpline,
+	RandomPolygon,
+	RandomCurve
 };

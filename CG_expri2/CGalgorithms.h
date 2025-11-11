@@ -213,7 +213,7 @@ namespace CGalgorithms
 		}
 	}
 
-	inline void DrawFreeCurve(int x0, int y0, int x1, int y1, Renderer& renderer)
+	inline void DrawFreeLine(int x0, int y0, int x1, int y1, Renderer& renderer)
 	{
 		//Color color(0.66f, 0.88f, 0.28f, 0.75f);
 		DrawLineBresenham(x0, y0, x1, y1, renderer);
@@ -226,6 +226,18 @@ namespace CGalgorithms
 		DrawLineBresenham(x0, y0, x0, y1, renderer, color);
 		DrawLineBresenham(x0, y1, x1, y1, renderer, color);
 		DrawLineBresenham(x1, y0, x1, y1, renderer, color);
+	}
+
+	inline void DrawRandomPolygon(std::vector<POINT>& vertices, Renderer& renderer, Color color = Color(0.3f, 0.21f, 0.64f, 1.0f))
+	{
+		if (vertices.size() < 2) return;
+		int i = 0;
+		for (i = 0; i < vertices.size() - 1; i++)
+		{
+			DrawLineBresenham(vertices[i].x, vertices[i].y, vertices[i + 1].x, vertices[i + 1].y, renderer, color);
+		}
+		DrawLineBresenham(vertices[i].x, vertices[i].y, vertices[0].x, vertices[0].y, renderer, color);
+		vertices.clear();
 	}
 
 	struct ScanlineEdge
@@ -479,4 +491,49 @@ namespace CGalgorithms
 		ctrlPts.clear();
 	}
 
+	inline void DrawArcD2D(int x0, int y0, int x1, int y1, Renderer& renderer)
+	{
+		if (!renderer.GetRenderTarget()) return;
+
+		ID2D1HwndRenderTarget* target = renderer.GetRenderTarget();
+		ID2D1Factory* factory = renderer.GetFactory();
+
+		ID2D1PathGeometry* pGeometry = nullptr;
+		ID2D1GeometrySink* pSink = nullptr;
+
+		//创建路径几何对象
+		factory->CreatePathGeometry(&pGeometry);
+		pGeometry->Open(&pSink);
+
+		//起点
+		D2D1_POINT_2F startPoint = D2D1::Point2F((FLOAT)x0, (FLOAT)y0);
+
+		//弧段定义（半径、方向、大小等）
+		D2D1_ARC_SEGMENT arcSegment = D2D1::ArcSegment(
+			D2D1::Point2F((FLOAT)x1, (FLOAT)y1),   //终点
+			D2D1::SizeF(2.0f, 7.0f),             //半径，可改为参数
+			1.0f,                                  //旋转角
+			D2D1_SWEEP_DIRECTION_CLOCKWISE,        //顺时针
+			D2D1_ARC_SIZE_SMALL                    //小弧
+		);
+
+		//绘制路径
+		pSink->BeginFigure(startPoint, D2D1_FIGURE_BEGIN_HOLLOW);
+		pSink->AddArc(arcSegment);
+		pSink->EndFigure(D2D1_FIGURE_END_OPEN);
+		pSink->Close();
+
+		//使用刷子描边
+		ID2D1SolidColorBrush* brush = nullptr;
+		target->CreateSolidColorBrush(D2D1::ColorF(D2D1::ColorF::OrangeRed), &brush);
+
+		renderer.Begin();
+		target->DrawGeometry(pGeometry, brush, 2.0f);
+		renderer.End();
+
+		//释放资源
+		brush->Release();
+		pSink->Release();
+		pGeometry->Release();
+	}
 }

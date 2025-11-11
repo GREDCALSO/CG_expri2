@@ -29,7 +29,7 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		pos_start.y = HIWORD(lParam);
 		is_drawing = true;
 		//自由曲线模式，线段连续，初始化上一点
-		if (graphic_modes == GraphicMode::FreeCurve)
+		if (graphic_modes == GraphicMode::Brush)
 		{
 			pos_end = pos_start;
 		}
@@ -46,6 +46,7 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		case GraphicMode::FillScanLine:
 		case GraphicMode::FillFence:
 		case GraphicMode::BSpline:
+		case GraphicMode::RandomPolygon:
 			control_points.push_back(POINT{ x, y });
 			CGalgorithms::DrawMarkPoint(x, y, renderer);
 			break;
@@ -57,46 +58,20 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	case WM_MOUSEMOVE:
 		switch (graphic_modes)
 		{
-		case GraphicMode::None:
-			break;
-
-		case GraphicMode::LineBresenham:
-			break;
-
-		case GraphicMode::LineMidpoint:
-			break;
-
-		case GraphicMode::CircleBresenham:
-			break;
-
-		case GraphicMode::CircleMidpoint:
-			break;
-
-		case GraphicMode::Rectangle:
-			break;
-
-		case GraphicMode::FreeCurve:
+		case GraphicMode::Brush:
 			if (is_drawing)
 			{
 				int x = LOWORD(lParam);
 				int y = HIWORD(lParam);
 				if (x != pos_end.x || y != pos_end.y)
 				{
-					CGalgorithms::DrawFreeCurve(pos_end.x, pos_end.y, x, y, renderer);
+					CGalgorithms::DrawFreeLine(pos_end.x, pos_end.y, x, y, renderer);
 					pos_end.x = x;
 					pos_end.y = y;
 				}
 			}
 			break;
 
-		case GraphicMode::FillScanLine:
-			break;
-
-		case GraphicMode::FillFence:
-			break;
-
-		case GraphicMode::BSpline:
-			break;
 		default:
 			break;
 		}
@@ -132,12 +107,16 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 			CGalgorithms::DrawRectangle(pos_start.x, pos_start.y, pos_end.x, pos_end.y, renderer);
 			break;
 
-		case GraphicMode::FreeCurve:
+		case GraphicMode::Brush:
 			//尾端防止未触发最后一次鼠标移动
 			if (was_drawing && (x != pos_end.x || y != pos_end.y))
 			{
-				CGalgorithms::DrawFreeCurve(pos_end.x, pos_end.y, x, y, renderer);
+				CGalgorithms::DrawFreeLine(pos_end.x, pos_end.y, x, y, renderer);
 			}
+			break;
+
+		case GraphicMode::RandomCurve:
+			CGalgorithms::DrawArcD2D(pos_start.x, pos_start.y, pos_end.x, pos_end.y, renderer);
 			break;
 
 		case GraphicMode::FillScanLine:
@@ -154,6 +133,11 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		case GraphicMode::BSpline:
 			CGalgorithms::CleanMarkPoint(control_points, renderer);
 			CGalgorithms::DrawRandomBSpline(control_points, renderer);
+			break;
+
+		case GraphicMode::RandomPolygon:
+			CGalgorithms::CleanMarkPoint(control_points, renderer);
+			CGalgorithms::DrawRandomPolygon(control_points, renderer);
 			break;
 		}
 		InvalidateRect(hwnd, NULL, FALSE);
@@ -217,7 +201,7 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 				break;
 
 			case 5:
-				graphic_modes = GraphicMode::FreeCurve;
+				graphic_modes = GraphicMode::Brush;
 				SetWindowTextW(label_OperationMode, L"按住鼠标左键即可绘制");
 				break;
 
@@ -234,6 +218,16 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 			case 8:
 				graphic_modes = GraphicMode::FillFence;
 				SetWindowTextW(label_OperationMode, L"按下鼠标右键位置添加控制点，点击鼠标左键抬起时即可绘制，小于3个控制点无法绘制");
+				break;
+
+			case 9:
+				graphic_modes = GraphicMode::RandomPolygon;
+				SetWindowTextW(label_OperationMode, L"按下鼠标右键位置添加控制点，点击鼠标左键抬起时即可绘制，小于2个控制点无法绘制");
+				break;
+
+			case 10:
+				graphic_modes = GraphicMode::RandomCurve;
+				SetWindowTextW(label_OperationMode, L"。。。");
 				break;
 
 			default:

@@ -9,6 +9,9 @@ class Renderer
 public:
 	Renderer() : pFactory(nullptr), pRenderTarget(nullptr), pBrush(nullptr) {}
 
+	ID2D1HwndRenderTarget* GetRenderTarget() const { return pRenderTarget; }
+	ID2D1Factory* GetFactory() const { return pFactory; }
+
 	void Initialize(HWND hwnd)
 	{
 		D2D1CreateFactory(D2D1_FACTORY_TYPE_MULTI_THREADED, &pFactory);
