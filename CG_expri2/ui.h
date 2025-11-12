@@ -97,6 +97,7 @@ inline void CreateUIControls(HWND hwndParent)
 		nullptr
 	);
 
+	//检查下拉框是否创建完成
 	if (!combo_SelectGraphics)
 	{
 		DWORD err = GetLastError();
@@ -106,6 +107,7 @@ inline void CreateUIControls(HWND hwndParent)
 		return;
 	}
 
+	//给下拉框添加选项
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"直线（Bresenham算法）");
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"直线（中点算法）");
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"圆（Bresenham算法）");
@@ -118,5 +120,4 @@ inline void CreateUIControls(HWND hwndParent)
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"任意多边形");
 	SendMessageW(combo_SelectGraphics, CB_ADDSTRING, 0, (LPARAM)L"曲线（使用D2D库）");
 	SendMessageW(combo_SelectGraphics, CB_SETCURSEL, 0, 0);
-
 }

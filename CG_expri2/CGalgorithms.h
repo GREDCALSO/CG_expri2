@@ -11,6 +11,7 @@
 
 namespace CGalgorithms
 {
+	//画标志点，填充算法会用到
 	inline void DrawMarkPoint(int x, int y, Renderer& renderer)
 	{
 		Renderer::DrawScope scope(renderer);
@@ -18,6 +19,7 @@ namespace CGalgorithms
 		renderer.SetMark(x, y);
 	}
 
+	//清除标志点，用背景白色覆盖
 	inline void CleanMarkPoint(const std::vector<POINT>& points, Renderer& renderer)
 	{
 		Renderer::DrawScope scope(renderer);
@@ -213,12 +215,14 @@ namespace CGalgorithms
 		}
 	}
 
+	//画笔，实际为直线算法，主要在WinProc里实现逻辑：收到信号WM_MOUSEMOVE调用
 	inline void DrawFreeLine(int x0, int y0, int x1, int y1, Renderer& renderer)
 	{
 		//Color color(0.66f, 0.88f, 0.28f, 0.75f);
 		DrawLineBresenham(x0, y0, x1, y1, renderer);
 	}
 
+	//矩形，实际为画4条直线
 	inline void DrawRectangle(int x0, int y0, int x1, int y1, Renderer& renderer)
 	{
 		Color color(0.44f, 0.12f, 0.71f, 0.80f);
@@ -228,6 +232,7 @@ namespace CGalgorithms
 		DrawLineBresenham(x1, y0, x1, y1, renderer, color);
 	}
 
+	//任意多边形，也就是用直线连接控制点，操作方式和填充一样
 	inline void DrawRandomPolygon(std::vector<POINT>& vertices, Renderer& renderer, Color color = Color(0.3f, 0.21f, 0.64f, 1.0f))
 	{
 		if (vertices.size() < 2) return;
@@ -483,10 +488,14 @@ namespace CGalgorithms
 		}
 	}
 
-	//用户右键添加控制点，左键触发绘制
 	inline void DrawRandomBSpline(std::vector<POINT>& ctrlPts, Renderer& renderer)
 	{
 		if (ctrlPts.size() < 4) return;
+		Color color(0.3f, 0.0f, 0.0f, 0.2f);
+		for (int i = 0; i < ctrlPts.size() - 1; i++)
+		{
+			DrawLineBresenham(ctrlPts[i].x, ctrlPts[i].y, ctrlPts[i + 1].x, ctrlPts[i + 1].y, renderer, color);
+		}
 		DrawBSpline(ctrlPts, renderer);
 		ctrlPts.clear();
 	}

@@ -227,7 +227,7 @@ LRESULT CALLBACK WinProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 
 			case 10:
 				graphic_modes = GraphicMode::RandomCurve;
-				SetWindowTextW(label_OperationMode, L"°£°£°£");
+				SetWindowTextW(label_OperationMode, L"‘≤ª°£®”√¡ÀD2Dø‚£©");
 				break;
 
 			default:
@@ -260,7 +260,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR pCmdLine, int nCmdShow
 	main_hwnd = CreateWindowExW(
 		0,
 		L"Experiment2",
-		L"2023112534-ª∆πÛ∫Í",
+		L"ºÚ“◊ªÊÕº",
 		WS_OVERLAPPEDWINDOW ^ WS_THICKFRAME ^ WS_MAXIMIZEBOX | WS_CLIPCHILDREN,
 		CW_USEDEFAULT,
 		CW_USEDEFAULT,
